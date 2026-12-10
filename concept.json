@@ -2,7 +2,7 @@
   "slug": "v1-wallet-check",
   "name": "V1 Wallet Check",
   "kind": "tooling",
-  "description": "Detect whether an installed Wallet Standard wallet honestly advertises v1 signing.",
+  "description": "Static browser tool with a Wallet Standard connect button that labels a Solana wallet v1 or no v1 from its reported supportedTransactionVersions. It never signs or sends anything, so it reads the wallet's claim and cannot prove v1 signing works. Also sizes a JSON envelope against 4,096 bytes.",
   "chain": "Solana",
   "transactionVersion": 1,
   "maxTransactionBytes": 4096,

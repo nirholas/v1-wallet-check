@@ -1,53 +1,93 @@
 # V1 Wallet Check
 
-<!-- three.ws:badges -->
-[![GitHub stars](https://img.shields.io/github/stars/nirholas/v1-wallet-check?style=flat&logo=github)](https://github.com/nirholas/v1-wallet-check/stargazers) [![Last commit](https://img.shields.io/github/last-commit/nirholas/v1-wallet-check?style=flat)](https://github.com/nirholas/v1-wallet-check/commits) [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat)](https://github.com/nirholas/v1-wallet-check/pulls) [![AI agent friendly](https://img.shields.io/badge/AI%20agents-AGENTS.md%20%2B%20llms.txt-6d5dfc?style=flat)](https://github.com/nirholas/v1-wallet-check/blob/HEAD/AGENTS.md)
-<!-- /three.ws:badges -->
+V1 Wallet Check (the `v1-wallet-check` repository) is a static browser tool whose **Connect wallet** button connects the first Wallet Standard wallet the page can find and labels the button `v1` or `no v1`, according to the `supportedTransactionVersions` that wallet reports for its `solana:signAndSendTransaction` feature. The rest of the page wraps transaction resource numbers you type in a SHA-256 hashed JSON envelope and sizes it against the 4,096-byte Solana transaction v1 limit (legacy transactions cap at 1,232 bytes).
 
+Open it at https://nirholas.github.io/v1-wallet-check/. Everything runs in your browser: no server, no account, no analytics, no key custody.
 
-Detect whether an installed Wallet Standard wallet honestly advertises v1 signing.
+The check reads what the wallet says about itself, so it cannot tell whether a wallet "honestly" advertises v1: nothing is signed, sent or simulated, and a wallet that lists version 1 but fails on a real v1 transaction would still show `v1`. It looks at one feature (`solana:signAndSendTransaction`, not `solana:signTransaction`) and at one wallet (the first registered one that can connect, with no picker). The result appears only on the button. It is not written into the JSON, and the numbers you type (such as `payloadBytes=2800`) are echoed there as text and never used in a calculation.
 
-## Why this exists
+## What it does
 
-Solana transaction v1 raises the maximum transaction size from 1,232 to 4,096 bytes. V1 Wallet Check explores a focused consumer use of that space while making the wire budget visible.
+1. You edit a text box. One `key: value` (or `key=value`) per line. The default is:
 
-## Working features
+   ```
+   payloadBytes=2800
+   accounts=18
+   instructions=7
+   computeUnits=220000
+   loadedAccountBytes=48000
+   priorityFeeLamports=5000
+   ```
+2. **Generate payload** returns a JSON envelope with `protocol: "txv1-labs/1"`, `product`, `type` (`tooling`), a `createdAt` timestamp, `contentHash` (SHA-256 of your trimmed input text, via Web Crypto), and your lines as an `inputs` object, your trimmed text as `source`, and a fixed `transactionConfig` block (`computeUnitLimit` and `loadedAccountsDataSizeLimit` set to the string "simulate", `priorityFeeLamports` 5000). The block does not change with your input.
+3. The meter shows the JSON's UTF-8 size, how many v1 transactions it would need (size plus a fixed 320-byte overhead allowance, in 4,096-byte units), and how many fewer that is than legacy (size plus 220 bytes, in 1,232-byte units). These are fixed heuristics, not a serialized transaction.
+4. **Copy** puts the JSON on the clipboard. **Download** saves it as `v1-wallet-check-payload.json`.
+5. **Connect wallet** finds a Wallet Standard wallet, connects it, and labels the button with a shortened address and `v1` or `no v1`, from the `supportedTransactionVersions` of that wallet's `solana:signAndSendTransaction` feature. It never asks for a signature. With no wallet installed it prints "No Wallet Standard wallet detected" under the output.
 
-- Responsive monochrome product UI with deterministic payload generation
-- Live UTF-8 byte meter, v1 fit estimate, and legacy transaction comparison
-- Wallet Standard discovery and v1 capability reporting
-- Copy and download flows with no server, account, analytics, or custody
-- Dependency-free production build and Cloudflare Workers static configuration
-- Product contract test, security headers, security policy, and architecture docs
+It does not sign or send a test transaction, verify that a wallet really handles v1, check `solana:signTransaction`, let you choose between several wallets, report the wallet result in the JSON, simulate, or send anything. The output is an artifact for you or another program to use.
 
-## Status
+## Run locally
 
-This is a functional product prototype, not an audited transaction broadcaster. It intentionally stops at payload generation so users cannot mistake experimental sizing logic for a reviewed signing flow. Integrate the generated artifact with [First](https://github.com/nirholas/first-onchain) or a reviewed `@solana/kit >= 8` v1 sender.
-
-## Run
+Needs Node (CI runs 22) for the test and build, and Python 3 for the dev server.
 
 ```bash
-npm test
-npm run build
-npm run dev
+git clone https://github.com/nirholas/v1-wallet-check
+cd v1-wallet-check
+npm test          # checks concept.json and app.js and the key=value parser
+npm run build     # copies index.html, app.js, styles.css, _headers into dist/
+npm run dev       # python3 -m http.server 4173, then open http://localhost:4173
 ```
 
-Open http://localhost:4173. To deploy after authenticating Wrangler, run `npm run deploy`.
+`npm run deploy` builds and runs `wrangler deploy` (Cloudflare Workers static assets, config in `wrangler.jsonc`); it needs an authenticated Wrangler and `npm install` for the dev dependency. The public copy above is served by GitHub Pages straight from the repository root.
 
-## Transaction v1 rules
+## FAQ
 
-- Use transaction version 1 to access the 4,096-byte ceiling.
-- Set compute-unit and loaded-accounts-data-size limits explicitly; v1 defaults both to zero.
-- Check `supportedTransactionVersions.has(1)` before asking a wallet to sign.
-- Readers must set `maxSupportedTransactionVersion: 1`.
-- Read sponsor and indexer limits from `transactionConfig`, not Compute Budget instructions.
-- V1 supports 64 inline addresses, rejects duplicates, and does not use address lookup tables.
+### What is V1 Wallet Check?
 
-See [docs/PRODUCT.md](docs/PRODUCT.md) for product boundaries and extension points.
+A single-page tool (`index.html`, `app.js`, `styles.css`, no dependencies) with a Wallet Standard connect button that reports `v1` or `no v1`, next to a generator that turns a few resource numbers into a hashed JSON envelope sized against the v1 and legacy limits.
+
+### How does it decide a wallet supports v1?
+
+It connects through the wallet's `standard:connect` feature, then reads `supportedTransactionVersions` from the `solana:signAndSendTransaction` feature and checks whether it contains `1` (an array or a Set both work). The button then ends in `v1` or `no v1`. That list is the wallet's own claim.
+
+### Does it prove a wallet really signs v1 transactions?
+
+No. The tool never asks for a signature and builds no transaction, so it cannot confirm that signing works. The tagline's word "honestly" is not something the code can establish. Treat `v1` as a hint to test with a real transaction, and `no v1` as the wallet saying it does not advertise it.
+
+### Why does it say "No Wallet Standard wallet detected"?
+
+The page listens for Wallet Standard registrations and picks the first registered wallet that exposes `standard:connect`. If no wallet extension has registered by the time you click, or the wallet only injects its own legacy provider, that message appears under the output. It does not use `window.solana` or any other provider.
+
+### Is the wallet result part of the generated JSON?
+
+No. The button label is the only place it appears. The JSON is built from the text box alone, and its `transactionConfig` block is constant (`computeUnitLimit` and `loadedAccountsDataSizeLimit` are the string "simulate", `priorityFeeLamports` is 5000).
+
+### Is the output deterministic?
+
+The `contentHash` is: it is the SHA-256 of your trimmed input text, so the same text always gives the same hash. The JSON as a whole is not, because it includes a `createdAt` timestamp.
+
+### What input format does it accept?
+
+One field per line. Each line is split at its first `:` or `=`, so values can contain further colons or equals signs (a URL such as `endpoint: https://host:8443/x` stays whole). Lines with no separator are left out of the `inputs` object (they still count toward the content hash), and a repeated key keeps its last value.
+
+### How accurate is the size estimate?
+
+It is a rule of thumb. The tool measures the JSON text and adds a fixed 320 bytes (v1) or 220 bytes (legacy) for signatures and overhead. Wallets can change a transaction after you build it, so treat the result as a rough check, not a guarantee.
+
+### Does it sign or send anything?
+
+No. Connect wallet only connects through Wallet Standard and reads which transaction versions the wallet supports. There is no signing or sending code in the repository.
+
+### What is Solana transaction v1?
+
+A transaction format specified in [SIMD-0385](https://github.com/solana-foundation/solana-improvement-documents/blob/main/proposals/0385-transaction-v1.md): version byte 129 (`0x81`), up to 4,096 bytes (legacy: 1,232), up to 64 accounts, and no address lookup tables. This page's "0x81 discriminator" figure is that version byte.
+
+### Can I use it in production?
+
+Not as a sender. It is an unaudited prototype that stops at payload generation. See [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
 
 ## Star History
 
@@ -58,7 +98,7 @@ MIT
 
 If v1-wallet-check saves you time, **[star it on GitHub](https://github.com/nirholas/v1-wallet-check)**. Stars are how other developers and AI agents find the repositories worth trusting, and they cost you one click.
 
-Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=v1-wallet-check%3A%20Detect%20whether%20an%20installed%20Wallet%20Standard%20wallet%20honestly%20advertises%20v1%20signing&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check) · [Share on Bluesky](https://bsky.app/intent/compose?text=v1-wallet-check%3A%20Detect%20whether%20an%20installed%20Wallet%20Standard%20wallet%20honestly%20advertises%20v1%20signing%20https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check&t=v1-wallet-check%3A%20Detect%20whether%20an%20installed%20Wallet%20Standard%20wallet%20honestly%20advertises%20v1%20signing) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check&title=v1-wallet-check%3A%20Detect%20whether%20an%20installed%20Wallet%20Standard%20wallet%20honestly%20advertises%20v1%20signing)
+Know someone who would use it? [Post on X](https://twitter.com/intent/tweet?text=v1-wallet-check%3A%20Check%20whether%20a%20Wallet%20Standard%20wallet%20advertises%20Solana%20transaction%20v1&url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check) · [Share on Bluesky](https://bsky.app/intent/compose?text=v1-wallet-check%3A%20Check%20whether%20a%20Wallet%20Standard%20wallet%20advertises%20Solana%20transaction%20v1%20https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check) · [Share on LinkedIn](https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check) · [Submit to Hacker News](https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check&t=v1-wallet-check%3A%20Check%20whether%20a%20Wallet%20Standard%20wallet%20advertises%20Solana%20transaction%20v1) · [Share on Reddit](https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fnirholas%2Fv1-wallet-check&title=v1-wallet-check%3A%20Check%20whether%20a%20Wallet%20Standard%20wallet%20advertises%20Solana%20transaction%20v1)
 
 ## Built for AI agents too
 

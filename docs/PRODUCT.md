@@ -2,7 +2,7 @@
 
 ## Job to be done
 
-Detect whether an installed Wallet Standard wallet honestly advertises v1 signing.
+Connect a Wallet Standard wallet and report `v1` or `no v1` from the `supportedTransactionVersions` it advertises for `solana:signAndSendTransaction`. It reads the wallet's claim and never signs, sends or simulates anything. A secondary generator hashes typed resource numbers into a JSON envelope sized against the 4,096-byte v1 limit.
 
 ## User flow
 

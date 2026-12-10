@@ -1,6 +1,27 @@
 {
   "name": "v1-wallet-check",
   "version": "0.1.0",
+  "description": "Static browser tool with a Wallet Standard connect button that labels a Solana wallet v1 or no v1 from its reported supportedTransactionVersions. It never signs or sends anything, so it reads the wallet's claim and cannot prove v1 signing works. Also sizes a JSON envelope against 4,096 bytes.",
+  "keywords": [
+    "solana",
+    "solana-wallet",
+    "wallet-standard",
+    "transaction-v1",
+    "supported-transaction-versions",
+    "sha256",
+    "web-crypto",
+    "static-site",
+    "browser-tool"
+  ],
+  "homepage": "https://nirholas.github.io/v1-wallet-check/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nirholas/v1-wallet-check.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nirholas/v1-wallet-check/issues"
+  },
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {

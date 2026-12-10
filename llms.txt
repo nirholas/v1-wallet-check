@@ -1,17 +1,15 @@
 # v1-wallet-check
 
-> Detect whether an installed Wallet Standard wallet honestly advertises v1 signing.
+> Static browser tool with a Wallet Standard connect button that labels a Solana wallet v1 or no v1 from its reported supportedTransactionVersions. It never signs or sends anything, so it reads the wallet's claim and cannot prove v1 signing works. Also sizes a JSON envelope against 4,096 bytes.
 
 v1-wallet-check is an open-source repository by nirholas, part of the three.ws ecosystem.
 
 ## Docs
 
 - [README](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md): install, usage and reference
-- [Why this exists](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#why-this-exists)
-- [Working features](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#working-features)
-- [Status](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#status)
-- [Run](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#run)
-- [Transaction v1 rules](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#transaction-v1-rules)
+- [What it does](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#what-it-does)
+- [Run locally](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#run-locally)
+- [FAQ](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#faq)
 - [License](https://github.com/nirholas/v1-wallet-check/blob/HEAD/README.md#license)
 - [AGENTS.md](https://github.com/nirholas/v1-wallet-check/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/v1-wallet-check/blob/HEAD/llms-full.txt): the README inlined
@@ -21,6 +19,6 @@ v1-wallet-check is an open-source repository by nirholas, part of the three.ws e
 - [Source](https://github.com/nirholas/v1-wallet-check)
 - [Issues](https://github.com/nirholas/v1-wallet-check/issues)
 - [Discussions](https://github.com/nirholas/v1-wallet-check/discussions)
-- [Homepage](https://three.ws)
+- [Live tool](https://nirholas.github.io/v1-wallet-check/)
 - [three.ws](https://three.ws): the platform this is part of
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)
